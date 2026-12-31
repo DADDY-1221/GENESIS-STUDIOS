@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GENESIS STUDIOS — Alpine Digital Atelier</title>
+
+  <!-- Google Fonts: Instrument Serif, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#060709',
+            mist: '#1a222b',
+            frost: '#f5f7fa',
+            slateMuted: '#8a96a3',
+            moonlight: '#a8c5e2',
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-obsidian: #060709;
+      --bg-mist: #1a222b;
+      --text-frost: #f5f7fa;
+      --text-muted: #8a96a3;
+      --accent-moonlight: #a8c5e2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-obsidian);
+      color: var(--text-frost);
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #060709;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(168, 197, 226, 0.2);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(168, 197, 226, 0.4);
+    }
+
+    /* Fixed 3D Canvas Layer */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Atmospheric vignette & mist overlay */
+    .atmosphere-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(26, 34, 43, 0.08) 0%, rgba(6, 7, 9, 0.62) 78%, rgba(6, 7, 9, 0.92) 100%);
+    }
+
+    /* Subtle film grain */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Signature Liquid Glass Utilities */
+    .liquid-glass {
+      position: relative;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 0 rgba(255, 255, 255, 0.03),
+        0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.28) 0%,
+        rgba(168, 197, 226, 0.14) 38%,
+        rgba(255, 255, 255, 0.03) 70%,
+        rgba(168, 197, 226, 0.18) 100%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .liquid-glass-strong {
+      position: relative;
+      background: linear-gradient(
+        160deg,
+        rgba(18, 24, 32, 0.62) 0%,
+        rgba(6, 7, 9, 0.52) 100%
+      );
+      backdrop-filter: blur(20px) saturate(130%);
+      -webkit-backdrop-filter: blur(20px) saturate(130%);
+      box-shadow:
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+        inset 0 0 32px rgba(168, 197, 226, 0.03),
+        0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .liquid-glass-strong::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.26) 0%,
+        rgba(168, 197, 226, 0.18) 35%,
+        rgba(255, 255, 255, 0.04) 68%,
+        rgba(168, 197, 226, 0.2) 100%
+      );
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Typography Glows */
+    .hero-title-glow {
+      text-shadow:
+        0 0 40px rgba(168, 197, 226, 0.22),
+        0 0 90px rgba(168, 197, 226, 0.1);
+    }
+
+    .poetic-glow-backing {
+      background: radial-gradient(
+        ellipse at center,
+        rgba(6, 7, 9, 0.62) 0%,
+        rgba(6, 7, 9, 0.34) 48%,
+        rgba(6, 7, 9, 0) 78%
+      );
+    }
+
+    /* Vertical Animated Scroll Indicator */
+    @keyframes scrollDrop {
+      0% {
+        transform: translateY(-100%);
+        opacity: 0;
+      }
+      30% {
+        opacity: 1;
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100%);
+        opacity: 0;
+      }
+    }
+
+    .scroll-line-runner {
+      animation: scrollDrop 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+
+    /* Scroll Reveal Animations */
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(34px);
+      filter: blur(10px);
+      transition:
+        opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: opacity, transform, filter;
+    }
+
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+
+    /* 3D Tilting Project Card */
+    .tilt-card-wrapper {
+      perspective: 1200px;
+    }
+
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out, box-shadow 0.3s ease;
+    }
+
+    .tilt-card:hover .card-glare {
+      opacity: 1;
+    }
+
+    .card-glare {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      background: radial-gradient(
+        circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(168, 197, 226, 0.16) 0%,
+        rgba(255, 255, 255, 0.04) 28%,
+        transparent 62%
+      );
+      z-index: 3;
+    }
+
+    /* Procedural Project Preview Animations */
+    @keyframes ringPulse {
+      0%, 100% {
+        transform: scale(0.94);
+        opacity: 0.45;
+      }
+      50% {
+        transform: scale(1.06);
+        opacity: 0.9;
+      }
+    }
+
+    .audio-ring {
+      animation: ringPulse 4.5s ease-in-out infinite;
+    }
+
+    @keyframes slowSpin {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .spin-slow {
+      animation: slowSpin 26s linear infinite;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-frost selection:bg-moonlight/30 selection:text-white">
+
+  <!-- Fixed Full-Viewport Three.js Background Canvas -->
+  <canvas id="bg-canvas"></canvas>
+  <div class="atmosphere-vignette"></div>
+  <div class="film-grain"></div>
+
+  <!-- Fixed Navigation & Controls (z-index: 50) -->
+  <header class="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 pt-5 sm:pt-7 pointer-events-none">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+
+      <!-- Top-Left: SKIP THE CLIMB -->
+      <button
+        id="skip-climb-btn"
+        type="button"
+        class="pointer-events-auto liquid-glass rounded-full px-4 sm:px-5 py-2.5 text-[10px] sm:text-[11px] font-mono tracking-[0.22em] text-frost/90 hover:text-white hover:bg-white/10 transition-all duration-300 flex items-center gap-2.5 group"
+      >
+        <span class="w-1.5 h-1.5 rounded-full bg-moonlight/80 group-hover:bg-moonlight transition-colors"></span>
+        <span>SKIP THE CLIMB</span>
+      </button>
+
+      <!-- Top-Center: Minimalist Floating Nav Pill (hidden on mobile) -->
+      <nav
+        aria-label="Primary"
+        class="hidden md:flex pointer-events-auto liquid-glass rounded-full px-2 py-1.5 items-center gap-1"
+      >
+        <a href="#ascent" class="px-4 py-1.5 rounded-full text-xs tracking-[0.08em] text-slateMuted hover:text-frost hover:bg-white/5 transition-all">Ascent</a>
+        <a href="#philosophy" class="px-4 py-1.5 rounded-full text-xs tracking-[0.08em] text-slateMuted hover:text-frost hover:bg-white/5 transition-all">Philosophy</a>
+        <a href="#orchard" class="px-4 py-1.5 rounded-full text-xs tracking-[0.08em] text-slateMuted hover:text-frost hover:bg-white/5 transition-all">The Orchard</a>
+        <a href="#contact" class="px-4 py-1.5 rounded-full text-xs tracking-[0.08em] text-slateMuted hover:text-frost hover:bg-white/5 transition-all">Contact</a>
+      </nav>
+
+      <!-- Top-Right: SOUND Toggle -->
+      <button
+        id="sound-toggle-btn"
+        type="button"
+        aria-pressed="false"
+        class="pointer-events-auto liquid-glass rounded-full px-4 sm:px-5 py-2.5 text-[10px] sm:text-[11px] font-mono tracking-[0.2em] text-slateMuted hover:text-frost hover:bg-white/10 transition-all duration-300 flex items-center gap-2.5"
+      >
+        <span id="sound-bars" class="flex items-end gap-[2px] h-3">
+          <span class="w-[2px] h-1 bg-slateMuted rounded-full transition-all duration-300"></span>
+          <span class="w-[2px] h-2 bg-slateMuted rounded-full transition-all duration-300"></span>
+          <span class="w-[2px] h-1.5 bg-slateMuted rounded-full transition-all duration-300"></span>
+        </span>
+        <span id="sound-label">SOUND: OFF</span>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- Main Scroll-Driven Content Layer (z-index: 10) -->
+  <main class="relative z-10">
+
+    <!-- Section 1: Hero (100vh) -->
+    <section
+      id="ascent"
+      class="relative min-h-screen flex flex-col items-center justify-center px-6 text-center"
+    >
+      <div class="max-w-5xl mx-auto">
+        <p class="font-mono text-[10px] sm:text-xs tracking-[0.34em] text-moonlight/80 uppercase mb-6 sm:mb-8">
+          EST. 2026 // ALPINE DIGITAL ATELIER
+        </p>
+
+        <h1 class="font-serif font-normal text-frost hero-title-glow uppercase leading-[0.95] tracking-[0.18em] text-[clamp(3.2rem,10.5vw,8.8rem)]">
+          <span class="block">GENESIS</span>
+          <span class="block text-frost/90">STUDIOS</span>
+        </h1>
+
+        <p class="mt-7 sm:mt-9 max-w-md mx-auto text-sm sm:text-base font-light text-slateMuted leading-relaxed">
+          Atmospheric WebGL worlds, sculptural interfaces, and interactive digital monuments forged at high altitude.
+        </p>
+      </div>
+
+      <!-- Bottom Vertical Scroll Indicator -->
+      <div class="absolute bottom-8 sm:bottom-11 left-1/2 -translate-x-1/2 flex flex-col items-center gap-3">
+        <span class="font-mono text-[9px] sm:text-[10px] tracking-[0.32em] text-slateMuted/90 uppercase">
+          BEGIN ASCENT
+        </span>
+        <div class="relative w-[1px] h-12 sm:h-16 bg-white/15 overflow-hidden rounded-full">
+          <div class="scroll-line-runner absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-transparent via-moonlight to-transparent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Narrative I (100vh) -->
+    <section
+      id="philosophy"
+      class="relative min-h-screen flex items-center justify-center px-6 text-center"
+    >
+      <div class="reveal-item poetic-glow-backing max-w-4xl mx-auto py-16 sm:py-24 px-6 sm:px-14 rounded-full">
+        <p class="font-mono text-[10px] tracking-[0.32em] text-moonlight/65 uppercase mb-6">
+          ELEVATION 2,840M // 46.5422° N, 7.9821° E
+        </p>
+        <h2 class="font-serif italic font-normal text-frost leading-[1.08] text-[clamp(2.5rem,6.5vw,5.4rem)] hero-title-glow">
+          What did I do to deserve this?
+        </h2>
+        <p class="mt-6 text-sm sm:text-base font-light text-slateMuted/90 max-w-lg mx-auto tracking-wide">
+          The quiet before the summit asks for patience, craft, and a refusal to settle for the flat horizon.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: Narrative II (100vh) -->
+    <section
+      id="manifesto"
+      class="relative min-h-screen flex items-center justify-center px-6 text-center"
+    >
+      <div class="reveal-item poetic-glow-backing max-w-4xl mx-auto py-16 sm:py-24 px-6 sm:px-14 rounded-full">
+        <p class="font-mono text-[10px] tracking-[0.32em] text-moonlight/65 uppercase mb-6">
+          ELEVATION 4,158M // THE PASS
+        </p>
+        <h2 class="font-serif italic font-normal text-frost leading-[1.08] text-[clamp(2.5rem,6.5vw,5.4rem)] hero-title-glow">
+          What have you given everything for?
+        </h2>
+        <p class="mt-7 font-sans text-base sm:text-lg font-light text-moonlight/90 tracking-[0.04em]">
+          We craft digital monuments for the relentless.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 4: The Orchard (Selected Works & Studio) -->
+    <section
+      id="orchard"
+      class="relative py-24 sm:py-36 px-4 sm:px-8"
+    >
+      <div class="max-w-6xl mx-auto liquid-glass-strong rounded-[28px] sm:rounded-[36px] p-6 sm:p-12 lg:p-16">
+
+        <!-- Section Header -->
+        <div class="reveal-item flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16 border-b border-white/10 pb-8">
+          <div>
+            <p class="font-mono text-[10px] sm:text-[11px] tracking-[0.3em] text-moonlight/75 uppercase mb-3">
+              ELEVATION 4,478M // SELECTED WORKS
+            </p>
+            <h2 class="font-serif italic text-[clamp(2.8rem,6vw,4.8rem)] leading-none text-frost">
+              The Orchard
+            </h2>
+          </div>
+          <p class="max-w-sm text-sm font-light text-slateMuted leading-relaxed">
+            Four recent expeditions where real-time 3D engineering, typography, and motion converge into enduring brand worlds.
+          </p>
+        </div>
+
+        <!-- 2x2 Grid of 3D-Tilting Liquid Glass Project Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+
+          <!-- Project 1: Aethera Audio -->
+          <div class="tilt-card-wrapper reveal-item">
+            <article class="tilt-card liquid-glass rounded-2xl overflow-hidden group cursor-pointer h-full flex flex-col">
+              <div class="card-glare"></div>
+              <!-- Procedural Visual Preview -->
+              <div class="relative h-56 sm:h-64 overflow-hidden bg-gradient-to-br from-[#0c1219] via-[#131e2a] to-[#07090d] flex items-center justify-center">
+                <div class="absolute inset-0 opacity-40" style="background-image: radial-gradient(circle at 50% 50%, rgba(168,197,226,0.28) 0%, transparent 65%);"></div>
+                <div class="audio-ring absolute w-40 h-40 rounded-full border border-moonlight/30"></div>
+                <div class="audio-ring absolute w-28 h-28 rounded-full border border-moonlight/45" style="animation-delay: -1.5s;"></div>
+                <div class="audio-ring absolute w-16 h-16 rounded-full border border-white/50 bg-moonlight/10 backdrop-blur-md" style="animation-delay: -3s;"></div>
+                <span class="relative font-mono text-[10px] tracking-[0.28em] text-moonlight/80">360° // SPATIAL</span>
+              </div>
+              <div class="p-6 sm:p-7 flex flex-col flex-1 justify-between">
+                <div>
+                  <span class="font-mono text-[10px] tracking-[0.22em] text-moonlight/75 uppercase">
+                    Spatial Sound Design &amp; WebGL
+                  </span>
+                  <h3 class="mt-2 font-serif text-3xl sm:text-4xl text-frost group-hover:text-moonlight transition-colors">
+                    Aethera Audio
+                  </h3>
+                </div>
+                <div class="mt-6 flex items-center justify-between pt-4 border-t border-white/10">
+                  <span class="font-mono text-[10px] tracking-[0.18em] text-slateMuted">2026</span>
+                  <span class="text-xs tracking-[0.14em] uppercase text-frost/80 group-hover:text-moonlight group-hover:translate-x-1 transition-all duration-300">
+                    Explore &rarr;
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Project 2: Vortex Motors -->
+          <div class="tilt-card-wrapper reveal-item" style="transition-delay: 80ms;">
+            <article class="tilt-card liquid-glass rounded-2xl overflow-hidden group cursor-pointer h-full flex flex-col">
+              <div class="card-glare"></div>
+              <!-- Procedural Visual Preview -->
+              <div class="relative h-56 sm:h-64 overflow-hidden bg-gradient-to-br from-[#0a0d12] via-[#192029] to-[#060709] flex items-center justify-center">
+                <div class="absolute inset-0" style="background: repeating-linear-gradient(120deg, transparent, transparent 24px, rgba(168,197,226,0.05) 24px, rgba(168,197,226,0.05) 25px);"></div>
+                <svg class="w-44 h-44 text-moonlight/70 transition-transform duration-700 group-hover:scale-110" viewBox="0 0 200 200" fill="none">
+                  <polygon points="100,24 176,100 100,176 24,100" stroke="currentColor" stroke-width="0.8" stroke-opacity="0.45"/>
+                  <polygon points="100,48 152,100 100,152 48,100" stroke="currentColor" stroke-width="1" stroke-opacity="0.75"/>
+                  <line x1="10" y1="100" x2="190" y2="100" stroke="currentColor" stroke-width="0.6" stroke-opacity="0.3"/>
+                  <circle cx="100" cy="100" r="6" fill="#a8c5e2" fill-opacity="0.85"/>
+                </svg>
+                <span class="absolute bottom-4 right-5 font-mono text-[10px] tracking-[0.22em] text-slateMuted">AERO // 0.19 CD</span>
+              </div>
+              <div class="p-6 sm:p-7 flex flex-col flex-1 justify-between">
+                <div>
+                  <span class="font-mono text-[10px] tracking-[0.22em] text-moonlight/75 uppercase">
+                    3D Configurator &amp; Launch
+                  </span>
+                  <h3 class="mt-2 font-serif text-3xl sm:text-4xl text-frost group-hover:text-moonlight transition-colors">
+                    Vortex Motors
+                  </h3>
+                </div>
+                <div class="mt-6 flex items-center justify-between pt-4 border-t border-white/10">
+                  <span class="font-mono text-[10px] tracking-[0.18em] text-slateMuted">2026</span>
+                  <span class="text-xs tracking-[0.14em] uppercase text-frost/80 group-hover:text-moonlight group-hover:translate-x-1 transition-all duration-300">
+                    Explore &rarr;
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Project 3: Solstice Archive -->
+          <div class="tilt-card-wrapper reveal-item" style="transition-delay: 140ms;">
+            <article class="tilt-card liquid-glass rounded-2xl overflow-hidden group cursor-pointer h-full flex flex-col">
+              <div class="card-glare"></div>
+              <!-- Procedural Visual Preview -->
+              <div class="relative h-56 sm:h-64 overflow-hidden bg-gradient-to-b from-[#131b24] via-[#0d1218] to-[#060709] flex items-center justify-center">
+                <div class="spin-slow absolute w-48 h-48 rounded-full border border-dashed border-moonlight/25"></div>
+                <div class="w-24 h-24 rounded-full bg-gradient-to-tr from-obsidian via-mist to-moonlight/40 shadow-[0_0_50px_rgba(168,197,226,0.22)]"></div>
+                <span class="absolute top-4 left-5 font-mono text-[10px] tracking-[0.22em] text-moonlight/60">VOL. IV</span>
+              </div>
+              <div class="p-6 sm:p-7 flex flex-col flex-1 justify-between">
+                <div>
+                  <span class="font-mono text-[10px] tracking-[0.22em] text-moonlight/75 uppercase">
+                    Interactive Editorial Experience
+                  </span>
+                  <h3 class="mt-2 font-serif text-3xl sm:text-4xl text-frost group-hover:text-moonlight transition-colors">
+                    Solstice Archive
+                  </h3>
+                </div>
+                <div class="mt-6 flex items-center justify-between pt-4 border-t border-white/10">
+                  <span class="font-mono text-[10px] tracking-[0.18em] text-slateMuted">2025</span>
+                  <span class="text-xs tracking-[0.14em] uppercase text-frost/80 group-hover:text-moonlight group-hover:translate-x-1 transition-all duration-300">
+                    Explore &rarr;
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Project 4: Kaelen -->
+          <div class="tilt-card-wrapper reveal-item" style="transition-delay: 200ms;">
+            <article class="tilt-card liquid-glass rounded-2xl overflow-hidden group cursor-pointer h-full flex flex-col">
+              <div class="card-glare"></div>
+              <!-- Procedural Visual Preview -->
+              <div class="relative h-56 sm:h-64 overflow-hidden bg-gradient-to-tr from-[#060709] via-[#111820] to-[#1a222b] flex items-center justify-center">
+                <div class="absolute inset-0 opacity-35" style="background-image: linear-gradient(rgba(168,197,226,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(168,197,226,0.12) 1px, transparent 1px); background-size: 28px 28px;"></div>
+                <span class="relative font-serif italic text-6xl text-frost/90 tracking-[0.06em] group-hover:tracking-[0.14em] transition-all duration-700">
+                  Kaelen
+                </span>
+              </div>
+              <div class="p-6 sm:p-7 flex flex-col flex-1 justify-between">
+                <div>
+                  <span class="font-mono text-[10px] tracking-[0.22em] text-moonlight/75 uppercase">
+                    Brand Identity &amp; Motion System
+                  </span>
+                  <h3 class="mt-2 font-serif text-3xl sm:text-4xl text-frost group-hover:text-moonlight transition-colors">
+                    Kaelen
+                  </h3>
+                </div>
+                <div class="mt-6 flex items-center justify-between pt-4 border-t border-white/10">
+                  <span class="font-mono text-[10px] tracking-[0.18em] text-slateMuted">2025</span>
+                  <span class="text-xs tracking-[0.14em] uppercase text-frost/80 group-hover:text-moonlight group-hover:translate-x-1 transition-all duration-300">
+                    Explore &rarr;
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Footer & Contact -->
+    <footer id="contact" class="relative pt-16 pb-14 px-6 sm:px-10 border-t border-white/10 bg-obsidian/80 backdrop-blur-xl">
+      <div class="max-w-6xl mx-auto">
+
+        <div class="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-12 pb-16 border-b border-white/10">
+          <!-- Brand Watermark -->
+          <div>
+            <p class="font-mono text-[10px] tracking-[0.3em] text-moonlight/70 uppercase mb-3">
+              INITIATE TRANSMISSION
+            </p>
+            <h2 class="font-serif text-[clamp(2.2rem,5.5vw,4.4rem)] tracking-[0.14em] text-frost leading-none">
+              GENESIS STUDIOS
+            </h2>
+          </div>
+
+          <!-- Email Signup Pill -->
+          <div class="w-full lg:w-auto">
+            <form id="newsletter-form" class="liquid-glass rounded-full p-1.5 flex items-center max-w-md w-full lg:w-[400px]">
+              <input
+                id="newsletter-email"
+                type="email"
+                required
+                placeholder="Enter your email for dispatches"
+                class="bg-transparent border-none outline-none px-4 py-2 text-xs sm:text-sm text-frost placeholder:text-slateMuted/70 flex-1 min-w-0"
+              />
+              <button
+                type="submit"
+                class="rounded-full bg-frost text-obsidian px-5 py-2 text-[11px] font-mono tracking-[0.16em] uppercase hover:bg-moonlight transition-colors shrink-0"
+              >
+                Join
+              </button>
+            </form>
+            <p id="newsletter-status" class="mt-3 pl-4 font-mono text-[10px] tracking-[0.18em] text-moonlight opacity-0 transition-opacity duration-300">
+              DISPATCH CONFIRMED // WELCOME TO THE ASCENT
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Links & Copyright -->
+        <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-6 text-[10px] sm:text-[11px] font-mono tracking-[0.2em] text-slateMuted">
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-6">
+            <a href="#ascent" class="hover:text-frost transition-colors">ABOUT</a>
+            <a href="#orchard" class="hover:text-frost transition-colors">WORK</a>
+            <a href="#contact" class="hover:text-frost transition-colors">CONTACT</a>
+            <a href="#contact" class="hover:text-frost transition-colors">PRIVACY</a>
+            <a href="#contact" class="hover:text-frost transition-colors">TERMS</a>
+          </div>
+          <p class="text-center sm:text-right text-slateMuted/80">
+            &copy; 2026 Genesis Studios. All rights reserved.
+          </p>
+        </div>
+
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Project Detail Modal (replaces alert()) -->
+  <div id="project-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 bg-obsidian/75 backdrop-blur-md">
+    <div class="liquid-glass-strong rounded-3xl max-w-lg w-full p-8 text-left relative">
+      <button id="modal-close" type="button" class="absolute top-5 right-5 w-9 h-9 rounded-full liquid-glass flex items-center justify-center text-slateMuted hover:text-frost transition-colors" aria-label="Close modal">
+        &times;
+      </button>
+      <p id="modal-tag" class="font-mono text-[10px] tracking-[0.24em] text-moonlight uppercase mb-2"></p>
+      <h3 id="modal-title" class="font-serif text-4xl text-frost mb-4"></h3>
+      <p class="text-sm font-light text-slateMuted leading-relaxed mb-6">
+        An archival case study crafted at Genesis Studios—blending real-time procedural shaders, tactile interface physics, and atmospheric storytelling. Full interactive experience available upon studio inquiry.
+      </p>
+      <button id="modal-ok" type="button" class="rounded-full bg-frost text-obsidian px-6 py-2.5 text-xs font-mono tracking-[0.18em] uppercase hover:bg-moonlight transition-colors">
+        Close Preview
+      </button>
+    </div>
+  </div>
+
+  <!-- Application Script: Three.js Scene, Scroll Choreography, Web Audio API & Interactions -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ------------------------------------------------------------------
+         1. THREE.JS INTERACTIVE MISTY MOUNTAIN SCENE
+      ------------------------------------------------------------------ */
+      const canvas = document.getElementById('bg-canvas');
+      let scene, camera, renderer, terrain, wireframeTerrain, particles, mouseLight;
+      let pointerX = 0;
+      let pointerY = 0;
+      let scrollProgress = 0;
+      let targetScrollProgress = 0;
+      let cameraParallaxX = 0;
+      let cameraParallaxY = 0;
+
+      // Deterministic layered pseudo-noise for dramatic mountain ridges
+      function mountainHeight(x, y) {
+        const ridge1 = Math.sin(x * 0.045) * Math.cos(y * 0.038) * 18;
+        const ridge2 = Math.sin(x * 0.095 + 1.4) * Math.sin(y * 0.085 + 0.7) * 8.5;
+        const ridge3 = Math.cos((x + y) * 0.06) * 6.5;
+        const peakDetail = Math.sin(x * 0.21) * Math.cos(y * 0.19) * 2.4;
+
+        // Carve a central valley/pass for the camera to fly through
+        const valley = Math.min(Math.abs(x) * 0.34, 28);
+        return ridge1 + ridge2 + ridge3 + peakDetail + valley - 16;
+      }
+
+      function initThree() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x060709);
+        scene.fog = new THREE.FogExp2(0x10161d, 0.0115);
+
+        camera = new THREE.PerspectiveCamera(
+          55,
+          window.innerWidth / window.innerHeight,
+          0.1,
+          420
+        );
+        camera.position.set(0, 12, 72);
+
+        renderer = new THREE.WebGLRenderer({
+          canvas,
+          antialias: true,
+          powerPreference: 'high-performance',
+        });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x1a222b, 1.35);
+        scene.add(ambientLight);
+
+        // Cool directional moonlight from behind the peaks
+        const moonLight = new THREE.DirectionalLight(0xa8c5e2, 2.1);
+        moonLight.position.set(18, 62, -110);
+        scene.add(moonLight);
+
+        // Subtle opposite slate rim fill
+        const fillLight = new THREE.DirectionalLight(0x3a4d63, 0.75);
+        fillLight.position.set(-45, 25, 40);
+        scene.add(fillLight);
+
+        // Dynamic mouse-following rim point light
+        mouseLight = new THREE.PointLight(0xa8c5e2, 1.4, 95);
+        mouseLight.position.set(0, 16, 40);
+        scene.add(mouseLight);
+
+        // Procedural Mountain Terrain
+        const planeGeo = new THREE.PlaneGeometry(240, 260, 96, 104);
+        planeGeo.rotateX(-Math.PI / 2);
+
+        const pos = planeGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          pos.setY(i, mountainHeight(x, z));
+        }
+        planeGeo.computeVertexNormals();
+
+        // Dark rocky matte material with subtle moonlight specular highlights
+        const terrainMat = new THREE.MeshStandardMaterial({
+          color: 0x0b0f14,
+          roughness: 0.82,
+          metalness: 0.25,
+          flatShading: true,
+        });
+        terrain = new THREE.Mesh(planeGeo, terrainMat);
+        terrain.position.z = -40;
+        scene.add(terrain);
+
+        // Wireframe ridge accent overlay
+        const wireMat = new THREE.MeshBasicMaterial({
+          color: 0xa8c5e2,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.055,
+        });
+        wireframeTerrain = new THREE.Mesh(planeGeo, wireMat);
+        wireframeTerrain.position.set(0, 0.18, -40);
+        scene.add(wireframeTerrain);
+
+        // Floating 3D silver-blue dust / mist particles drifting upward
+        const particleCount = 650;
+        const pGeo = new THREE.BufferGeometry();
+        const pPositions = new Float32Array(particleCount * 3);
+        const pSpeeds = new Float32Array(particleCount);
+
+        for (let i = 0; i < particleCount; i++) {
+          pPositions[i * 3] = (Math.random() - 0.5) * 180;
+          pPositions[i * 3 + 1] = Math.random() * 85 - 10;
+          pPositions[i * 3 + 2] = (Math.random() - 0.5) * 240 - 40;
+          pSpeeds[i] = 0.015 + Math.random() * 0.045;
+        }
+        pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+        pGeo.userData = { speeds: pSpeeds };
+
+        const pMat = new THREE.PointsMaterial({
+          color: 0xa8c5e2,
+          size: 0.55,
+          transparent: true,
+          opacity: 0.55,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        });
+        particles = new THREE.Points(pGeo, pMat);
+        scene.add(particles);
+
+        // Listeners
+        window.addEventListener('resize', onResize);
+        window.addEventListener('pointermove', onPointerMove, { passive: true });
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+
+      function onResize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+
+      function onPointerMove(e) {
+        pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerY = -(e.clientY / window.innerHeight) * 2 + 1;
+      }
+
+      function onScroll() {
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        targetScrollProgress = docHeight > 0 ? Math.min(Math.max(window.scrollY / docHeight, 0), 1) : 0;
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // Smooth scroll interpolation
+        scrollProgress += (targetScrollProgress - scrollProgress) * 0.045;
+        cameraParallaxX += (pointerX * 4.2 - cameraParallaxX) * 0.04;
+        cameraParallaxY += (pointerY * 2.1 - cameraParallaxY) * 0.04;
+
+        // Fly camera forward and upward along the mountain pass
+        const camZ = 72 - scrollProgress * 112;
+        const camY = 12 + scrollProgress * 28 + cameraParallaxY * 0.85;
+        const camX = Math.sin(scrollProgress * Math.PI * 1.4) * 7 + cameraParallaxX;
+
+        camera.position.set(camX, camY, camZ);
+        camera.lookAt(
+          cameraParallaxX * 0.35,
+          camY - 4.2 + scrollProgress * 6.5,
+          camZ - 48
+        );
+
+        // Mouse-following moonlight rim
+        mouseLight.position.set(
+          camera.position.x + pointerX * 28,
+          camera.position.y + 8 + pointerY * 14,
+          camera.position.z - 22
+        );
+
+        // Drift particles slowly upward in the mist
+        const pPos = particles.geometry.attributes.position.array;
+        const speeds = particles.geometry.userData.speeds;
+        for (let i = 0; i < speeds.length; i++) {
+          pPos[i * 3 + 1] += speeds[i];
+          if (pPos[i * 3 + 1] > 78) {
+            pPos[i * 3 + 1] = -10;
+          }
+        }
+        particles.geometry.attributes.position.needsUpdate = true;
+        particles.rotation.y += 0.00025;
+
+        renderer.render(scene, camera);
+      }
+
+      /* ------------------------------------------------------------------
+         2. WEB AUDIO API GENERATIVE AMBIENT SOUND (Wind + Drone Pad)
+      ------------------------------------------------------------------ */
+      let audioCtx = null;
+      let masterGain = null;
+      let soundEnabled = false;
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      const soundLabel = document.getElementById('sound-label');
+      const soundBars = document.getElementById('sound-bars').querySelectorAll('span');
+
+      function initAudio() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+
+        audioCtx = new AudioContext();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0001;
+        masterGain.connect(audioCtx.destination);
+
+        // Mountain wind (filtered pink/white noise)
+        const bufferSize = audioCtx.sampleRate * 4;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i];
+          data[i] *= 2.8;
+        }
+
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+        noiseSource.loop = true;
+
+        const windFilter = audioCtx.createBiquadFilter();
+        windFilter.type = 'lowpass';
+        windFilter.frequency.value = 340;
+
+        const windGain = audioCtx.createGain();
+        windGain.gain.value = 0.14;
+
+        noiseSource.connect(windFilter);
+        windFilter.connect(windGain);
+        windGain.connect(masterGain);
+        noiseSource.start();
+
+        // Deep atmospheric harmonic drone
+        const freqs = [65.41, 98.0, 130.81]; // C2, G2, C3
+        freqs.forEach((f, idx) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = idx === 0 ? 'sine' : 'triangle';
+          osc.frequency.value = f;
+
+          const droneFilter = audioCtx.createBiquadFilter();
+          droneFilter.type = 'lowpass';
+          droneFilter.frequency.value = 260;
+
+          const oscGain = audioCtx.createGain();
+          oscGain.gain.value = idx === 0 ? 0.08 : 0.025;
+
+          osc.connect(droneFilter);
+          droneFilter.connect(oscGain);
+          oscGain.connect(masterGain);
+          osc.start();
+        });
+      }
+
+      function toggleSound() {
+        if (!audioCtx) {
+          initAudio();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        soundEnabled = !soundEnabled;
+        soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+
+        if (soundEnabled) {
+          soundLabel.textContent = 'SOUND: ON';
+          soundBtn.classList.add('text-frost');
+          soundBars.forEach((bar, i) => {
+            bar.classList.remove('bg-slateMuted');
+            bar.classList.add('bg-moonlight');
+            bar.style.height = ['10px', '12px', '8px'][i];
+          });
+          if (masterGain && audioCtx) {
+            masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            masterGain.gain.linearRampToValueAtTime(0.45, audioCtx.currentTime + 1.2);
+          }
+        } else {
+          soundLabel.textContent = 'SOUND: OFF';
+          soundBtn.classList.remove('text-frost');
+          soundBars.forEach((bar, i) => {
+            bar.classList.remove('bg-moonlight');
+            bar.classList.add('bg-slateMuted');
+            bar.style.height = ['4px', '8px', '6px'][i];
+          });
+          if (masterGain && audioCtx) {
+            masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            masterGain.gain.linearRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
+          }
+        }
+      }
+
+      soundBtn.addEventListener('click', toggleSound);
+
+      /* ------------------------------------------------------------------
+         3. SKIP THE CLIMB, SCROLL REVEALS, 3D CARD TILT & FORM
+      ------------------------------------------------------------------ */
+      document.getElementById('skip-climb-btn').addEventListener('click', () => {
+        document.getElementById('orchard').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // IntersectionObserver for poetic fade-up / blur-in reveals
+      const revealItems = document.querySelectorAll('.reveal-item');
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+            }
+          });
+        },
+        { threshold: 0.18 }
+      );
+      revealItems.forEach((el) => revealObserver.observe(el));
+
+      // Interactive 3D perspective tilt on project cards
+      const tiltCards = document.querySelectorAll('.tilt-card');
+      const modal = document.getElementById('project-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalTag = document.getElementById('modal-tag');
+
+      tiltCards.forEach((card) => {
+        card.addEventListener('mousemove', (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const centerX = rect.width / 2;
+          const centerY = rect.height / 2;
+          const rotateX = ((y - centerY) / centerY) * -6.5;
+          const rotateY = ((x - centerX) / centerX) * 6.5;
+
+          card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.015, 1.015, 1.015)`;
+          card.style.setProperty('--mouse-x', `${(x / rect.width) * 100}%`);
+          card.style.setProperty('--mouse-y', `${(y / rect.height) * 100}%`);
+        });
+
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = 'rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+        });
+
+        card.addEventListener('click', () => {
+          const title = card.querySelector('h3').textContent.trim();
+          const tag = card.querySelector('span.uppercase').textContent.trim();
+          modalTitle.textContent = title;
+          modalTag.textContent = tag;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+      });
+
+      function closeModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-ok').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      // Newsletter signup confirmation
+      const newsletterForm = document.getElementById('newsletter-form');
+      const newsletterStatus = document.getElementById('newsletter-status');
+      newsletterForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        newsletterStatus.classList.remove('opacity-0');
+        newsletterStatus.classList.add('opacity-100');
+        newsletterForm.reset();
+      });
+
+      // Start animation on window load
+      window.addEventListener('load', () => {
+        initThree();
+        animate();
+      });
+    })();
+  </script>
+</body>
+</html>
